@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Al-Huda E-Presensi · SPK DCMSort MTs Ma'arif Al-Huda Wonoroto</title>
+  <link rel="stylesheet" href="assets/css/style.css" />
+</head>
+<body>
+  <!-- Halaman Login -->
+  <section id="login-view" class="auth-shell">
+    <div class="auth-card">
+      <div class="auth-header">
+        <img src="assets/img/logo-mts.png" alt="Logo MTs Ma'arif Al-Huda" class="brand-logo" onerror="this.style.display='none'" />
+        <div>
+          <h1>MTs Ma'arif Al-Huda Wonoroto</h1>
+          <p>Sistem Informasi Presensi &amp; SPK DCMSort</p>
+        </div>
+      </div>
+      <div class="auth-body">
+        <h2>Login Sistem</h2>
+        <p class="muted">Masuk menggunakan NIS, NIP, atau username akun sekolah.</p>
+        <div id="login-error" class="alert alert-danger hidden" role="alert"></div>
+        <form id="login-form" class="form-stack">
+          <div class="field">
+            <label for="login-identifier">NIS / NIP / Username</label>
+            <input id="login-identifier" name="identifier" type="text" required value="admin" autocomplete="username" />
+          </div>
+          <div class="field">
+            <label for="login-password">Kata Sandi</label>
+            <input id="login-password" name="password" type="password" required value="19259402" autocomplete="current-password" />
+          </div>
+          <button type="submit" id="login-submit" class="btn btn-primary btn-block">Masuk</button>
+        </form>
+      </div>
+      <div class="auth-footer">
+        <span>TA 2026/2027 · PHP &amp; MySQL</span>
+        <span id="login-clock" class="mono"></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Shell Aplikasi Utama -->
+  <div id="app-view" class="app-shell hidden">
+    <header class="topbar">
+      <div class="topbar-brand">
+        <img src="assets/img/logo-mts.png" alt="Logo MTs" class="brand-logo-sm" onerror="this.style.display='none'" />
+        <div>
+          <strong>Al-Huda E-Presensi</strong>
+          <span>SPK Prioritas Pembinaan · Metode DCMSort</span>
+        </div>
+      </div>
+      <nav class="topbar-nav" aria-label="Navigasi Utama">
+        <button type="button" class="nav-btn active" data-tab="dashboard">Dashboard DCMSort</button>
+        <button type="button" class="nav-btn" data-tab="sessions">Sesi &amp; Presensi QR</button>
+        <button type="button" class="nav-btn" data-tab="admin" id="nav-admin">Data Pengguna</button>
+      </nav>
+      <div class="topbar-user">
+        <div class="user-meta">
+          <strong id="user-name">-</strong>
+          <span id="user-role">-</span>
+        </div>
+        <button type="button" id="logout-btn" class="btn btn-outline-light">Keluar</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- TAB 1: DASHBOARD MONITORING & SPK DCMSORT -->
+      <section id="tab-dashboard" class="tab-panel active">
+        <div class="section-head">
+          <div>
+            <h2>Dashboard Monitoring &amp; SPK DCMSort</h2>
+            <p class="muted">Klasifikasi prioritas pembinaan kedisiplinan siswa berbasis Deck of Cards Method for Sorting (Liang, Qin, &amp; Ishizaka, 2025).</p>
+          </div>
+          <div class="toolbar">
+            <select id="filter-class" class="input-select">
+              <option value="">Semua Kelas</option>
+            </select>
+            <button type="button" id="refresh-dashboard" class="btn btn-secondary">Muat Ulang</button>
+            <a href="api/export.php" class="btn btn-primary">Ekspor CSV / Excel</a>
+          </div>
+        </div>
+
+        <div class="kpi-grid" id="kpi-grid"></div>
+
+        <!-- Ringkasan Kategori DCMSort -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3>Hasil Klasifikasi SPK DCMSort</h3>
+              <p class="muted" id="dcmsort-meta">Memuat parameter bobot Deck of Cards dan limiting profiles...</p>
+            </div>
+            <div class="toolbar">
+              <button type="button" id="toggle-matrix-btn" class="btn btn-secondary">Lihat Matriks Bobot &amp; Utilitas</button>
+            </div>
+          </div>
+
+          <div class="tier-grid" id="dcmsort-tiers"></div>
+
+          <!-- Panel Detail Matriks DCMSort -->
+          <div id="dcmsort-matrix" class="matrix-box hidden">
+            <h4>1. Pembobotan Kriteria (Deck of Cards Method, z = 3)</h4>
+            <div class="table-wrap">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>Kode</th>
+                    <th>Kriteria</th>
+                    <th>Sifat</th>
+                    <th>Peringkat</th>
+                    <th>Kartu Kosong (e)</th>
+                    <th>Bobot Awal k(r)</th>
+                    <th>Bobot Normalisasi (w)</th>
+                  </tr>
+                </thead>
+                <tbody id="criteria-tbody"></tbody>
+              </table>
+            </div>
+
+            <h4 class="mt-16">2. Profil Batas Terurut (Limiting Profiles b0 – b3)</h4>
+            <div class="table-wrap">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>Profil</th>
+                    <th>Keterangan Batas Kelas</th>
+                    <th>C1 Alpha</th>
+                    <th>C2 Terlambat</th>
+                    <th>C3 Kehadiran</th>
+                    <th>C4 Izin/Sakit</th>
+                    <th>Utilitas Global U(b)</th>
+                  </tr>
+                </thead>
+                <tbody id="profiles-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Tabel Peringkat & Klasifikasi Siswa -->
+          <div class="table-wrap mt-16">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>NIS</th>
+                  <th>Nama Siswa</th>
+                  <th>Kelas</th>
+                  <th>Alpha (C1)</th>
+                  <th>Terlambat (C2)</th>
+                  <th>Kehadiran (C3)</th>
+                  <th>Izin/Sakit (C4)</th>
+                  <th>Utilitas U(a)</th>
+                  <th>Kelas DCMSort</th>
+                  <th>Rekomendasi Pembinaan</th>
+                </tr>
+              </thead>
+              <tbody id="rankings-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Log Audit Keamanan -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3>Log Audit Keamanan Presensi</h3>
+              <p class="muted">Rekaman verifikasi HMAC-SHA256, deteksi token kedaluwarsa, dan anomali pemindaian.</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Waktu</th>
+                  <th>Aksi</th>
+                  <th>Kode Alasan</th>
+                  <th>Pengguna</th>
+                  <th>Detail Kejadian</th>
+                  <th>IP</th>
+                </tr>
+              </thead>
+              <tbody id="audit-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: SESI & PRESENSI QR -->
+      <section id="tab-sessions" class="tab-panel hidden">
+        <div class="section-head">
+          <div>
+            <h2>Manajemen Sesi Presensi &amp; Dynamic QR HMAC-SHA256</h2>
+            <p class="muted">Buka sesi presensi kelas/gerbang, tampilkan token QR rotasi 30 detik, atau catat presensi NIS siswa.</p>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="card">
+            <h3>Buka Sesi Presensi Baru</h3>
+            <form id="open-session-form" class="form-stack mt-12">
+              <div class="field">
+                <label for="session-class">Pilih Kelas</label>
+                <select id="session-class" class="input-select" required></select>
+              </div>
+              <div class="field">
+                <label for="session-subject">Nama Sesi / Mata Pelajaran</label>
+                <input id="session-subject" type="text" required value="Presensi Pagi Gerbang" />
+              </div>
+              <div class="two-col-sm">
+                <div class="field">
+                  <label for="session-duration">Durasi (menit)</label>
+                  <input id="session-duration" type="number" min="10" max="240" value="45" />
+                </div>
+                <div class="field">
+                  <label for="session-late">Batas Terlambat (menit)</label>
+                  <input id="session-late" type="number" min="5" max="60" value="15" />
+                </div>
+              </div>
+              <button type="submit" class="btn btn-primary">Buka Sesi &amp; Terbitkan QR</button>
+            </form>
+            <div id="active-qr-box" class="qr-box hidden">
+              <h4>Token Dynamic QR Aktif (Rotasi 30 Detik)</h4>
+              <code id="qr-token-text" class="qr-code-text"></code>
+              <p class="muted" id="qr-countdown"></p>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Catat Presensi Cepat (NIS / Manual)</h3>
+            <div id="scan-feedback" class="alert hidden"></div>
+            <form id="scan-nis-form" class="form-stack mt-12">
+              <div class="field">
+                <label for="scan-session-id">Pilih Sesi</label>
+                <select id="scan-session-id" class="input-select" required></select>
+              </div>
+              <div class="field">
+                <label for="scan-nis">NIS Siswa</label>
+                <input id="scan-nis" type="text" required placeholder="Contoh: 20260103" />
+              </div>
+              <div class="field">
+                <label for="scan-status">Status Kehadiran</label>
+                <select id="scan-status" class="input-select">
+                  <option value="HADIR">HADIR</option>
+                  <option value="TERLAMBAT">TERLAMBAT</option>
+                  <option value="IZIN">IZIN</option>
+                  <option value="SAKIT">SAKIT</option>
+                  <option value="ALPHA">ALPHA</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="scan-note">Catatan (Opsional)</label>
+                <input id="scan-note" type="text" placeholder="Contoh: Surat izin orang tua" />
+              </div>
+              <button type="submit" class="btn btn-primary">Simpan Presensi</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Daftar Sesi Presensi</h3>
+          <div class="table-wrap mt-12">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Kelas</th>
+                  <th>Nama Sesi</th>
+                  <th>Guru / Petugas</th>
+                  <th>Status</th>
+                  <th>Hadir</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="sessions-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: ADMIN PENGGUNA -->
+      <section id="tab-admin" class="tab-panel hidden">
+        <div class="section-head">
+          <div>
+            <h2>Manajemen Pengguna (MySQL)</h2>
+            <p class="muted">Tambah akun siswa, guru, kepala madrasah, atau admin secara langsung ke basis data MySQL.</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Tambah Pengguna Baru</h3>
+          <div id="admin-feedback" class="alert hidden"></div>
+          <form id="create-user-form" class="grid-form mt-12">
+            <input id="new-fullname" type="text" placeholder="Nama Lengkap" required />
+            <input id="new-username" type="text" placeholder="NIS / Username" required />
+            <input id="new-email" type="email" placeholder="Email" required />
+            <input id="new-password" type="password" placeholder="Kata Sandi (min 6 karakter)" required />
+            <select id="new-role" class="input-select">
+              <option value="STUDENT">STUDENT (Siswa)</option>
+              <option value="TEACHER">TEACHER (Guru)</option>
+              <option value="VIEWER">VIEWER (Kepala Madrasah)</option>
+              <option value="ADMIN">ADMIN</option>
+            </select>
+            <select id="new-class" class="input-select">
+              <option value="">-- Kelas (untuk Siswa) --</option>
+            </select>
+            <button type="submit" class="btn btn-primary">Tambah Pengguna</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h3>Daftar Akun Terdaftar</h3>
+          <div class="table-wrap mt-12">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Nama Lengkap</th>
+                  <th>Username / NIS</th>
+                  <th>Email</th>
+                  <th>Peran</th>
+                  <th>Kelas</th>
+                </tr>
+              </thead>
+              <tbody id="users-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="assets/js/app.js"></script>
+</body>
+</html>
